@@ -10,6 +10,10 @@ export interface CommitNode {
   kind?: 'normal' | 'merge' | 'rebase' | 'cherry-pick' | 'revert';
   /** Original commit id if copied via rebase/cherry-pick/revert */
   copiedFrom?: string;
+  /** Real Git metadata when imported from a local repository */
+  fullHash?: string;
+  author?: string;
+  date?: string;
 }
 
 export type HeadRef =

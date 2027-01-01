@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ChevronDown,
+  FolderOpen,
   Maximize2,
   Moon,
   Redo2,
@@ -13,8 +14,10 @@ import {
 import { CommandBar } from './components/CommandBar';
 import { GitGraph } from './components/GitGraph';
 import { HistoryPanel } from './components/HistoryPanel';
+import { ImportRepoModal } from './components/ImportRepoModal';
 import { SandboxPanel } from './components/SandboxPanel';
 import { TutorialPanel } from './components/TutorialPanel';
+import { ImportedRepoResult } from './git/localImport';
 import { TUTORIAL_LESSONS } from './data/lessons';
 import {
   cherryPick,
@@ -76,6 +79,7 @@ export default function App() {
   const [activeLessonIndex, setActiveLessonIndex] = useState(0);
   const [lessonUndoCount, setLessonUndoCount] = useState(0);
   const [scenarioMenuOpen, setScenarioMenuOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const scenarioRef = useRef<HTMLDivElement>(null);
 
   // Core undo/redo history stack
@@ -327,6 +331,40 @@ export default function App() {
     [fitGraphToView]
   );
 
+  const handleImportedRepo = useCallback(
+    (result: ImportedRepoResult) => {
+      const summary =
+        result.totalCommitsFound > result.importedCommitCount
+          ? `Показаны последние ${result.importedCommitCount} из ${result.totalCommitsFound} коммитов (${result.branchCount} вет.).`
+          : `Загружены все ${result.importedCommitCount} коммитов и ${result.branchCount} вет.`;
+      setHistory([
+        createInitialHistory(
+          result.state,
+          `Импорт: ${result.repoName}`,
+          `${summary} Изменения здесь безопасны и не трогают ваши файлы.`
+        ),
+      ]);
+      setHistoryIndex(0);
+      setSelectedCommitId(null);
+      setHighlightIds([]);
+      setMode('sandbox');
+      setLastFeedback({
+        command: `import (${result.sourceLabel})`,
+        message: `${result.repoName} — ${summary}`,
+        isError: false,
+      });
+      setTimeout(() => {
+        const nextLayout = computeGraphLayout(
+          result.state,
+          getReachableCommitIds(result.state),
+          getHeadCommitId(result.state)
+        );
+        fitGraphToView(nextLayout);
+      }, 40);
+    },
+    [fitGraphToView]
+  );
+
   const handleModeSwitch = (nextMode: AppMode) => {
     setMode(nextMode);
     if (nextMode === 'tutorial') {
@@ -489,6 +527,16 @@ export default function App() {
               >
                 <Redo2 className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Повторить</span>
+              </button>
+              <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+              <button
+                type="button"
+                onClick={() => setImportModalOpen(true)}
+                title="Импортировать локальный репозиторий (.git или git log)"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0D1117] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Импорт .git</span>
               </button>
             </div>
 
@@ -659,6 +707,12 @@ export default function App() {
           )}
         </aside>
       </div>
+
+      <ImportRepoModal
+        isOpen={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        onImported={handleImportedRepo}
+      />
     </div>
   );
 }

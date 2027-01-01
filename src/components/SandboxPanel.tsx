@@ -132,6 +132,23 @@ export const SandboxPanel: React.FC<SandboxPanelProps> = ({
           </div>
 
           <div className="mt-2.5 text-xs text-slate-500 dark:text-slate-400 space-y-1">
+            {selectedCommit.author && (
+              <div>
+                Автор:{' '}
+                <span className="text-slate-700 dark:text-slate-300">
+                  {selectedCommit.author}
+                  {selectedCommit.date ? ` · ${selectedCommit.date}` : ''}
+                </span>
+              </div>
+            )}
+            {selectedCommit.fullHash && selectedCommit.fullHash !== selectedCommit.id && (
+              <div className="truncate">
+                Хеш:{' '}
+                <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300 select-all">
+                  {selectedCommit.fullHash}
+                </span>
+              </div>
+            )}
             <div>
               Родители:{' '}
               {selectedCommit.parentIds.length > 0 ? (
